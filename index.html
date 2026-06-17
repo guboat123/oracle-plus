@@ -115,6 +115,11 @@
   @keyframes shake{0%,100%{transform:translateX(0) rotate(0)}25%{transform:translateX(-5px) rotate(-8deg)}50%{transform:translateX(5px) rotate(8deg)}75%{transform:translateX(-4px) rotate(-5deg)}}
   .fadein{animation:fadein .45s cubic-bezier(.2,.7,.2,1) both}
   @keyframes fadein{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .iqo{display:flex;flex-direction:column;gap:6px;margin-top:4px}
+  .iqo label{display:flex;align-items:center;gap:9px;border:1px solid var(--line);border-radius:9px;padding:10px 11px;min-height:44px;cursor:pointer;font-size:13.5px;color:var(--ink);transition:background .15s,border-color .15s}
+  .iqo label:hover{border-color:var(--accent)}
+  .iqo label:has(input:checked){background:var(--accent);border-color:var(--accent);color:#fff}
+  .iqo input{accent-color:var(--accent);width:16px;height:16px;flex:0 0 auto}
   .tspread{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;margin-bottom:6px}
   .tback{width:48px;height:72px;border-radius:9px;border:1.5px solid var(--accent);background:linear-gradient(160deg,#1f1f29,#0e0e13);color:var(--accent);font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:transform .14s,opacity .2s,border-color .18s,color .18s;box-shadow:var(--elev)}
   .tback:hover{transform:translateY(-5px);border-color:var(--ink);color:var(--ink)}
@@ -255,7 +260,7 @@
 
     <!-- ===== จิตวิทยา ===== -->
     <section class="panel" id="p-psy">
-      <p class="sub" style="margin-bottom:14px">ตอบตามจริง 12 ข้อ (1 = ไม่ใช่เลย → 4 = ใช่มาก) เพื่อดูธาตุบุคลิกของคุณ</p>
+      <p class="sub" style="margin-bottom:14px">แบบทดสอบ 50 ข้อ — ประเมิน EQ · AQ · ภาวะผู้นำ · การเข้าสังคม (ตอบ 1–4) + เชาวน์/IQ (เลือกคำตอบถูก) · ตอบครบยิ่งแม่น</p>
       <div id="quiz"></div>
       <button class="go" id="goPsy" type="button">ดูผลจิตวิทยา</button>
       <div class="result" id="resultPsy">
@@ -794,24 +799,98 @@ function calcAny(){
 }
 
 /* ---- จิตวิทยา ---- */
+const PSY2_LIKERT=[
+{c:'EQ',t:'เวลารู้สึกโกรธ ฉันรู้ตัวว่ากำลังโกรธและบอกได้ว่าอะไรเป็นสาเหตุ',r:1},
+{c:'EQ',t:'ฉันสังเกตอารมณ์ของตัวเองได้เร็วก่อนที่มันจะรุนแรงจนคุมไม่อยู่',r:1},
+{c:'EQ',t:'เมื่อเครียดมาก ฉันมีวิธีทำให้ตัวเองสงบลงได้',r:1},
+{c:'EQ',t:'ฉันมักระเบิดอารมณ์ใส่คนอื่นแล้วค่อยมาเสียใจทีหลัง',r:-1},
+{c:'EQ',t:'ฉันเข้าใจได้ว่าคนรอบตัวกำลังรู้สึกอย่างไรจากสีหน้าและน้ำเสียง',r:1},
+{c:'EQ',t:'เวลาเพื่อนเสียใจ ฉันรับฟังและเข้าใจความรู้สึกของเขาได้',r:1},
+{c:'EQ',t:'แม้จะผิดหวัง ฉันก็ยังควบคุมตัวเองให้ทำสิ่งที่ควรทำต่อไปได้',r:1},
+{c:'EQ',t:'ฉันมักเก็บความรู้สึกไว้จนไม่รู้ว่าจริง ๆ แล้วตัวเองรู้สึกอะไร',r:-1},
+{c:'EQ',t:'ฉันให้กำลังใจตัวเองได้เมื่อเจอเรื่องที่ทำให้ท้อ',r:1},
+{c:'EQ',t:'ฉันคิดทบทวนก่อนตอบโต้เวลามีคนทำให้ไม่พอใจ',r:1},
+{c:'AQ',t:'เมื่อเจออุปสรรค ฉันมักหาทางแก้มากกว่าจะยอมแพ้',r:1},
+{c:'AQ',t:'ความล้มเหลวครั้งหนึ่งทำให้ฉันอยากเลิกทำสิ่งนั้นไปเลย',r:-1},
+{c:'AQ',t:'ฉันทำงานยาก ๆ ได้จนจบแม้จะต้องใช้เวลานานกว่าที่คิด',r:1},
+{c:'AQ',t:'เวลาเจอปัญหาที่ยังแก้ไม่ได้ ฉันยังพยายามต่อโดยไม่ถอดใจง่าย',r:1},
+{c:'AQ',t:'ฉันมองความผิดพลาดเป็นบทเรียนที่ทำให้ตัวเองเก่งขึ้น',r:1},
+{c:'AQ',t:'เมื่อสิ่งต่าง ๆ ไม่เป็นไปตามแผน ฉันมักรู้สึกหมดแรงและอยากยอมแพ้',r:-1},
+{c:'AQ',t:'ฉันตั้งเป้าหมายระยะยาวและพยายามทำต่อเนื่องจนสำเร็จ',r:1},
+{c:'AQ',t:'แม้คนอื่นจะบอกว่าทำไม่ได้ ฉันก็ยังลงมือพยายามด้วยตัวเอง',r:1},
+{c:'ภาวะผู้นำ',t:'เวลาทำงานกลุ่ม ฉันมักเป็นคนช่วยให้ทุกคนเห็นเป้าหมายร่วมกัน',r:1},
+{c:'ภาวะผู้นำ',t:'ฉันกล้าตัดสินใจเมื่อสถานการณ์ต้องการคนนำ',r:1},
+{c:'ภาวะผู้นำ',t:'ฉันมักหลีกเลี่ยงการรับผิดชอบงานส่วนรวมถ้าทำได้',r:-1},
+{c:'ภาวะผู้นำ',t:'ฉันรับฟังความเห็นของทุกคนก่อนจะสรุปแนวทางร่วมกัน',r:1},
+{c:'ภาวะผู้นำ',t:'ฉันช่วยกระตุ้นให้คนในทีมมีกำลังใจทำงานต่อ',r:1},
+{c:'ภาวะผู้นำ',t:'เมื่อทีมมีปัญหา ฉันมักเป็นคนเริ่มหาทางออก',r:1},
+{c:'ภาวะผู้นำ',t:'ฉันยอมรับผิดได้เมื่อการตัดสินใจของฉันทำให้เกิดข้อผิดพลาด',r:1},
+{c:'ภาวะผู้นำ',t:'ฉันรู้สึกอึดอัดเวลาต้องเป็นคนสั่งงานหรือมอบหมายให้คนอื่น',r:-1},
+{c:'ภาวะผู้นำ',t:'ฉันมองเห็นจุดเด่นของแต่ละคนและจัดงานให้เหมาะกับเขา',r:1},
+{c:'ภาวะผู้นำ',t:'ฉันสื่อสารสิ่งที่ต้องการให้คนอื่นเข้าใจได้ชัดเจน',r:1},
+{c:'การเข้าสังคม',t:'ฉันเริ่มต้นพูดคุยกับคนที่เพิ่งรู้จักได้ไม่ลำบาก',r:1},
+{c:'การเข้าสังคม',t:'ฉันรู้สึกอึดอัดมากเวลาต้องอยู่ในกลุ่มคนที่ไม่คุ้นเคย',r:-1},
+{c:'การเข้าสังคม',t:'ฉันรักษามิตรภาพกับเพื่อนไว้ได้ในระยะยาว',r:1},
+{c:'การเข้าสังคม',t:'ฉันฟังคนอื่นพูดจนจบก่อนจะแสดงความเห็นของตัวเอง',r:1},
+{c:'การเข้าสังคม',t:'เวลามีความขัดแย้ง ฉันพูดคุยเพื่อหาทางออกร่วมกันได้',r:1},
+{c:'การเข้าสังคม',t:'ฉันมักรู้สึกว่าเข้ากับคนอื่นได้ยากและไม่รู้จะคุยอะไร',r:-1},
+{c:'การเข้าสังคม',t:'ฉันปรับตัวเข้ากับคนหลายแบบและหลายสถานการณ์ได้',r:1},
+{c:'การเข้าสังคม',t:'ฉันใส่ใจความรู้สึกของคนอื่นเวลาพูดหรือทำสิ่งต่าง ๆ',r:1},
+{c:'การเข้าสังคม',t:'ฉันขอความช่วยเหลือจากคนอื่นได้เมื่อจำเป็นโดยไม่รู้สึกว่าเป็นภาระ',r:1},
+{c:'การเข้าสังคม',t:'ฉันให้อภัยและกลับมาคืนดีกับคนอื่นได้เมื่อมีเรื่องผิดใจกัน',r:1}
+];
+const PSY2_IQ=[
+{t:'เลขอนุกรม: 2, 4, 6, 8, ... เลขถัดไปคือข้อใด',opts:['9','10','11','12'],ans:1},
+{t:'เลขอนุกรม: 3, 6, 12, 24, ... เลขถัดไปคือข้อใด',opts:['30','36','48','60'],ans:2},
+{t:'เลขอนุกรม: 1, 4, 9, 16, ... เลขถัดไปคือข้อใด',opts:['20','24','25','30'],ans:2},
+{t:'เลขอนุกรม: 2, 5, 10, 17, ... เลขถัดไปคือข้อใด',opts:['24','26','28','30'],ans:1},
+{t:'เลขอนุกรม: 1, 1, 2, 3, 5, ... เลขถัดไปคือข้อใด',opts:['6','7','8','10'],ans:2},
+{t:'เลขอนุกรม: 100, 95, 90, 85, ... เลขถัดไปคือข้อใด',opts:['82','80','78','75'],ans:1},
+{t:'อุปมาอุปไมย: หมอ สัมพันธ์กับ โรงพยาบาล เหมือน ครู สัมพันธ์กับสิ่งใด',opts:['นักเรียน','โรงเรียน','หนังสือ','กระดาน'],ans:1},
+{t:'อุปมาอุปไมย: มือ สัมพันธ์กับ ถุงมือ เหมือน เท้า สัมพันธ์กับสิ่งใด',opts:['รองเท้า','ถุงเท้า','นิ้วเท้า','พื้น'],ans:1},
+{t:'หาคำที่ตรงข้ามกับคำว่า สว่าง',opts:['ร้อน','มืด','เย็น','แคบ'],ans:1},
+{t:'ข้อใดเป็นพวกที่แตกต่างจากพวกอื่น',opts:['กุหลาบ','มะลิ','ดาวเรือง','มะม่วง'],ans:3},
+{t:'ตรรกะ: สัตว์ปีกทุกชนิดมีปีก นกพิราบเป็นสัตว์ปีก ดังนั้นข้อใดถูกต้อง',opts:['นกพิราบไม่มีปีก','นกพิราบมีปีก','นกพิราบบินไม่ได้','สรุปไม่ได้'],ans:1},
+{t:'มิติสัมพันธ์: รูปสามเหลี่ยม สี่เหลี่ยม ห้าเหลี่ยม หกเหลี่ยม เรียงตามจำนวนด้านที่เพิ่มทีละหนึ่ง รูปถัดไปควรมีกี่ด้าน',opts:['6 ด้าน','7 ด้าน','8 ด้าน','9 ด้าน'],ans:1}
+];
+const PSY2_INTERP={EQ:{low:'คุณยังจับอารมณ์ตัวเองและผู้อื่นได้ไม่ชัดนัก ลองฝึกหยุดสังเกตความรู้สึกของตัวเองวันละครั้ง แล้วตั้งชื่อให้อารมณ์นั้น จะช่วยให้รู้เท่าทันมากขึ้น',mid:'คุณเข้าใจอารมณ์ตัวเองและคนรอบข้างได้พอสมควร ในวันที่กดดันมากอาจยังคุมยาก ลองมีวิธีผ่อนคลายประจำตัวเพื่อรับมือสถานการณ์หนัก ๆ',high:'คุณรู้เท่าทันอารมณ์ตัวเองและเข้าใจผู้อื่นได้ดีมาก ควบคุมตัวเองได้แม้อยู่ในภาวะกดดัน จุดแข็งนี้ช่วยให้ความสัมพันธ์และการทำงานราบรื่น'},AQ:{low:'เมื่อเจออุปสรรค คุณมีแนวโน้มท้อหรือถอดใจค่อนข้างเร็ว ลองซอยเป้าหมายใหญ่เป็นขั้นเล็ก ๆ แล้วทำให้สำเร็จทีละขั้น ความมั่นใจจะค่อย ๆ สะสมขึ้น',mid:'คุณมีความอดทนในระดับใช้ได้ ผ่านปัญหาส่วนใหญ่ไปได้ แต่บางครั้งอาจหมดแรงเมื่อเจอเรื่องยืดเยื้อ ลองมองความผิดพลาดเป็นบทเรียนเพื่อรักษาแรงใจ',high:'คุณมีความอึดและไม่ยอมแพ้ต่ออุปสรรคง่าย ๆ มองความล้มเหลวเป็นโอกาสเรียนรู้ คุณสมบัตินี้ช่วยให้คุณไปถึงเป้าหมายระยะยาวได้'},'ภาวะผู้นำ':{low:'คุณยังไม่ค่อยถนัดบทบาทผู้นำหรือเลี่ยงการรับผิดชอบส่วนรวม ลองเริ่มจากอาสารับงานเล็ก ๆ ในกลุ่ม และฝึกแสดงความเห็นให้ชัดขึ้นทีละน้อย',mid:'คุณนำทีมได้ในระดับหนึ่งและรับฟังคนอื่นเป็น ลองฝึกตัดสินใจให้เด็ดขาดขึ้นเวลาสถานการณ์ต้องการ จะทำให้ทีมเชื่อมั่นในตัวคุณมากขึ้น',high:'คุณมีความเป็นผู้นำสูง ทั้งกล้าตัดสินใจ รับฟัง และกระตุ้นทีมได้ดี คนรอบข้างมักไว้ใจให้คุณนำ ลองใช้จุดแข็งนี้พัฒนาคนในทีมต่อไป'},'การเข้าสังคม':{low:'คุณอาจรู้สึกเข้ากับคนอื่นได้ยากหรือเกร็งเมื่ออยู่ในกลุ่มใหม่ ลองเริ่มจากบทสนทนาสั้น ๆ และตั้งคำถามเกี่ยวกับอีกฝ่าย จะช่วยให้คุยต่อได้ง่ายขึ้น',mid:'คุณเข้าสังคมได้ดีในระดับหนึ่งและรักษาความสัมพันธ์ไว้ได้ ในสถานการณ์ที่ไม่คุ้นอาจยังเขินบ้าง ลองเปิดใจเข้าหาคนหลากหลายแบบมากขึ้น',high:'คุณมีมนุษยสัมพันธ์ดีมาก เข้าหาคนง่าย ฟังเป็น และปรับตัวเข้ากับสถานการณ์ต่าง ๆ ได้ดี จุดแข็งนี้ช่วยให้คุณสร้างเครือข่ายและทำงานร่วมกับผู้อื่นได้ราบรื่น'},IQ:{low:'คะแนนส่วนนี้สะท้อนการคิดเชิงตรรกะในแบบทดสอบสั้นเท่านั้น ผลที่ได้ยังไม่สูงนัก อาจเพราะยังไม่ชินรูปแบบโจทย์ ลองฝึกเกมหรือโจทย์เชาวน์บ่อย ๆ ทักษะนี้พัฒนาได้',mid:'คุณคิดวิเคราะห์และจับรูปแบบของโจทย์ได้ดีพอสมควร ลองฝึกโจทย์ที่ซับซ้อนขึ้นเพื่อเพิ่มความเร็วและความแม่นยำในการให้เหตุผล',high:'คุณจับรูปแบบ คิดเป็นเหตุเป็นผล และแก้โจทย์เชาวน์ได้ดีมาก สะท้อนการให้เหตุผลที่คมชัด ลองนำทักษะนี้ไปใช้กับปัญหาจริงที่ต้องวิเคราะห์หลายขั้นตอน'}};
+var PSY_CATS=[{k:'EQ',lab:'💗 EQ — ความฉลาดทางอารมณ์'},{k:'AQ',lab:'💪 AQ — ความอึด/ฝ่าฟัน'},{k:'ภาวะผู้นำ',lab:'👑 ภาวะผู้นำ'},{k:'การเข้าสังคม',lab:'🤝 การเข้าสังคม'}];
 (function buildQuiz(){
-  const box=$("quiz");
-  PSY_Q.forEach((q,i)=>{
-    let html='<div class="q"><div class="qt">'+(i+1)+". "+q.t+'</div><div class="scale">';
-    for(let s=1;s<=4;s++){ html+='<label><input type="radio" name="q'+i+'" value="'+s+'"><span class="num">'+s+"</span></label>"; }
-    html+="</div></div>"; box.insertAdjacentHTML("beforeend",html);
+  var box=$("quiz"); if(!box) return; var cur="";
+  PSY2_LIKERT.forEach(function(q,i){
+    if(q.c!==cur){ cur=q.c; var lab=(PSY_CATS.filter(function(x){return x.k===q.c;})[0]||{}).lab||q.c; box.insertAdjacentHTML("beforeend",'<div class="section-lab">'+lab+'</div><p class="hint" style="margin:-4px 0 8px">1 = ไม่ใช่เลย → 4 = ใช่มาก</p>'); }
+    var html='<div class="q"><div class="qt">'+q.t+'</div><div class="scale">';
+    for(var s=1;s<=4;s++){ html+='<label><input type="radio" name="L'+i+'" value="'+s+'"><span class="num">'+s+'</span></label>'; }
+    html+='</div></div>'; box.insertAdjacentHTML("beforeend",html);
+  });
+  box.insertAdjacentHTML("beforeend",'<div class="section-lab">🧠 เชาวน์ / ตรรกะ (IQ) — เลือกคำตอบที่ถูก</div>');
+  PSY2_IQ.forEach(function(q,i){
+    var html='<div class="q"><div class="qt">'+(i+1)+". "+q.t+'</div><div class="iqo">';
+    q.opts.forEach(function(o,oi){ html+='<label><input type="radio" name="Q'+i+'" value="'+oi+'"><span>'+o+'</span></label>'; });
+    html+='</div></div>'; box.insertAdjacentHTML("beforeend",html);
   });
 })();
+function psyBar(lab,pct){ return '<div style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:3px"><span>'+lab+'</span><span style="color:var(--accent);font-weight:600">'+pct+'%</span></div><div class="bt" style="height:9px"><div class="bf" style="width:'+pct+'%"></div></div></div>'; }
 $("goPsy").onclick=function(){
-  const score={fire:0,earth:0,air:0,water:0}; let answered=0;
-  PSY_Q.forEach((q,i)=>{ const sel=document.querySelector('input[name="q'+i+'"]:checked'); if(sel){ score[q.e]+=(+sel.value); answered++; } });
-  if(answered<PSY_Q.length){ alert("ตอบให้ครบทุกข้อก่อนนะ (เหลือ "+(PSY_Q.length-answered)+" ข้อ)"); return; }
-  const order=Object.keys(score).sort((a,b)=>score[b]-score[a]);
-  const top=order[0], t=PSY_TYPE[top];
-  $("psyIcon").textContent=t.icon; $("psyName").textContent=t.name;
-  const max=12, labels={fire:"ไฟ",earth:"ดิน",air:"ลม",water:"น้ำ"};
-  $("psyBars").innerHTML=order.map(k=>'<div class="bar"><span class="bl">'+labels[k]+'</span><span class="bt"><span class="bf" style="width:'+Math.round(score[k]/max*100)+'%"></span></span><span>'+score[k]+"</span></div>").join("");
-  $("readPsy").innerHTML="<h3>"+t.name+"</h3><p>"+t.d+'</p><p><b>จุดแข็ง:</b> '+t.up+'</p><p><b>จุดที่ดูแล:</b> '+t.care+'</p><p style="color:var(--muted);font-size:12.5px;margin-top:9px">ธาตุรอง: '+labels[order[1]]+" — คนเรามีหลายธาตุผสมกัน ใช้จุดแข็งของทั้งคู่ได้</p>";
+  var catScore={}, catMax={}, ansL=0;
+  PSY2_LIKERT.forEach(function(q,i){ var el=document.querySelector('input[name=L'+i+']:checked'); if(!el)return; ansL++;
+    var vv=parseInt(el.value,10), sc=q.r===-1?(5-vv):vv; catScore[q.c]=(catScore[q.c]||0)+sc; catMax[q.c]=(catMax[q.c]||0)+4; });
+  var correct=0, ansQ=0;
+  PSY2_IQ.forEach(function(q,i){ var el=document.querySelector('input[name=Q'+i+']:checked'); if(el){ansQ++; if(parseInt(el.value,10)===q.ans)correct++;} });
+  if(ansL+ansQ<6){ alert("ตอบคำถามอย่างน้อยสัก 6 ข้อก่อนนะ"); return; }
+  var iqPct=Math.round(correct/PSY2_IQ.length*100);
+  var bars="", reads="", best={lab:"",pct:-1};
+  PSY_CATS.forEach(function(cc){ if(!catMax[cc.k])return;
+    var pct=Math.round(catScore[cc.k]/catMax[cc.k]*100), band=pct<40?"low":pct<=70?"mid":"high";
+    bars+=psyBar(cc.lab,pct); reads+="<h3>"+cc.lab+" — "+pct+"%</h3><p>"+PSY2_INTERP[cc.k][band]+"</p>";
+    if(pct>best.pct) best={lab:cc.lab,pct:pct}; });
+  var iqBand=iqPct<40?"low":iqPct<=70?"mid":"high";
+  bars+=psyBar("🧠 เชาวน์ / IQ",iqPct);
+  reads+="<h3>🧠 เชาวน์ / IQ — "+iqPct+"% ("+correct+"/"+PSY2_IQ.length+" ข้อ)</h3><p>"+PSY2_INTERP.IQ[iqBand]+"</p>";
+  $("psyIcon").textContent="🧠";
+  $("psyName").textContent= best.lab?("จุดเด่น: "+best.lab.replace(/^\S+\s/,"")+" "+best.pct+"%"):"ผลวิเคราะห์";
+  $("psyBars").innerHTML=bars;
+  $("readPsy").innerHTML=reads+"<p style='color:var(--muted);font-size:12px;margin-top:10px'>แบบสำรวจนี้เป็นการประเมินตนเองเบื้องต้น (self-report) ไม่ใช่การวินิจฉัยทางการแพทย์ · ส่วนเชาวน์เป็นชุดสั้น สะท้อนการคิดเชิงตรรกะคร่าว ๆ ไม่ใช่ค่า IQ มาตรฐาน</p>";
   show("resultPsy"); $("resultPsy").scrollIntoView({behavior:"smooth",block:"nearest"});
 };
 
