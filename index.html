@@ -22,7 +22,7 @@
   h1{ font-family:"Shippori Mincho",serif; font-weight:700; font-size:31px; line-height:1.15; margin:7px 0 5px; letter-spacing:.01em; }
   .sub{color:var(--muted);font-size:13.5px;line-height:1.55;margin-bottom:20px}
   .tabs{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:20px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:6px;box-shadow:var(--elev)}
-  .tabs button{flex:1 1 auto;min-width:70px;min-height:42px;background:none;border:none;color:var(--muted);font-family:inherit;font-size:13px;font-weight:500;
+  .tabs button{flex:1 1 auto;min-width:70px;min-height:44px;background:none;border:none;color:var(--muted);font-family:inherit;font-size:13px;font-weight:500;
     padding:8px;border-radius:10px;cursor:pointer;transition:background .18s,color .18s,transform .12s}
   .tabs button:hover{color:var(--ink);background:var(--surface-2)}
   .tabs button:active{transform:scale(.96)}
@@ -113,6 +113,9 @@
   @keyframes shake{0%,100%{transform:translateX(0) rotate(0)}25%{transform:translateX(-5px) rotate(-8deg)}50%{transform:translateX(5px) rotate(8deg)}75%{transform:translateX(-4px) rotate(-5deg)}}
   .fadein{animation:fadein .45s cubic-bezier(.2,.7,.2,1) both}
   @keyframes fadein{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .totop{position:fixed;right:14px;bottom:16px;z-index:80;width:46px;height:46px;border-radius:50%;background:var(--ink);color:#0a0a0c;border:none;font-size:20px;line-height:1;cursor:pointer;box-shadow:var(--elev-lg);opacity:0;pointer-events:none;transition:opacity .25s,transform .12s}
+  .totop.show{opacity:.95;pointer-events:auto}
+  .totop:active{transform:scale(.92)}
   @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
   @media print{
     .tabs,.sub,.eyebrow,.form,#saveBox,.pchips,.kanji,button{display:none!important}
@@ -133,13 +136,14 @@
 </head>
 <body>
   <div class="kanji">運</div>
+  <button class="totop" id="toTop" type="button" aria-label="กลับขึ้นบนสุด">↑</button>
   <div class="wrap">
-    <div class="eyebrow">占 · <b id="eb">เลือกศาสตร์ที่อยากดู</b></div>
-    <h1>ดวง · เลขศาสตร์ · จิตวิทยา</h1>
-    <p class="sub">เลือกศาสตร์จากแท็บด้านล่าง → กรอกวันเกิด ดูคำทำนายเชิงลึก (รายด้าน + ช่วงชีวิต) ใครก็ใช้ได้</p>
+    <div class="eyebrow">占 · <b id="eb">ดูดวงด้วยตัวเอง</b></div>
+    <h1>ดูดวงครบทุกศาสตร์</h1>
+    <p class="sub">กรอก ชื่อ · วันเกิด · เวลา · เลขบัตร ครั้งเดียว → ราศี · เลขชีวิต · เลขชื่อ · ปาจื้อ ออกครบในหน้าเดียว</p>
 
     <div class="tabs">
-      <button data-tab="duang" class="active">🔮 ดูดวง (ตัวเรา)</button>
+      <button data-tab="duang" class="active">🔮 ดูดวง</button>
       <button data-tab="psy">🧠 จิตวิทยา</button>
       <button data-tab="match">💞 เทียบคู่</button>
       <button data-tab="tarot">🃏 ไพ่</button>
@@ -151,7 +155,7 @@
     <section class="panel active" id="p-duang">
       <div class="form">
         <div class="field">
-          <label for="name">ชื่อ-นามสกุล (วิเคราะห์เลขศาสตร์ชื่อ + บันทึก/แชร์ — ไม่บังคับ)</label>
+          <label for="name">ชื่อ-นามสกุล <span style="color:var(--dim)">(ไม่บังคับ — ใช้ดูเลขศาสตร์ชื่อ)</span></label>
           <input type="text" id="name" maxlength="60" placeholder="เช่น สมชาย ใจดี">
         </div>
         <div class="field">
@@ -633,6 +637,12 @@ document.querySelectorAll(".tabs button").forEach(b=>{
     if(b.dataset.tab==="others") loadOthers();
   };
 });
+
+/* ---- back to top (ช่วยหน้ายาวบนมือถือ) ---- */
+(function(){ var t=document.getElementById("toTop"); if(!t) return;
+  window.addEventListener("scroll",function(){ t.classList.toggle("show", window.scrollY>500); },{passive:true});
+  t.onclick=function(){ window.scrollTo({top:0,behavior:"smooth"}); };
+})();
 
 /* ---- period selector (ใช้ร่วมหลายแท็บ: เลขชีวิต + ราศี) ---- */
 function buildPeriods(chipsId, outId, periodsObj, label){
