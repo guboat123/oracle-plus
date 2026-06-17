@@ -115,6 +115,12 @@
   @keyframes shake{0%,100%{transform:translateX(0) rotate(0)}25%{transform:translateX(-5px) rotate(-8deg)}50%{transform:translateX(5px) rotate(8deg)}75%{transform:translateX(-4px) rotate(-5deg)}}
   .fadein{animation:fadein .45s cubic-bezier(.2,.7,.2,1) both}
   @keyframes fadein{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .tspread{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;margin-bottom:6px}
+  .tback{width:48px;height:72px;border-radius:9px;border:1.5px solid var(--accent);background:linear-gradient(160deg,#1f1f29,#0e0e13);color:var(--accent);font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:transform .14s,opacity .2s,border-color .18s,color .18s;box-shadow:var(--elev)}
+  .tback:hover{transform:translateY(-5px);border-color:var(--ink);color:var(--ink)}
+  .tback:active{transform:scale(.93)}
+  .tback:disabled{cursor:default}
+  .tback.sel{border-color:var(--good);color:var(--good);transform:translateY(-5px);box-shadow:0 6px 16px rgba(91,180,135,.32)}
   .totop{position:fixed;right:14px;bottom:16px;z-index:80;width:46px;height:46px;border-radius:50%;background:var(--ink);color:#0a0a0c;border:none;font-size:20px;line-height:1;cursor:pointer;box-shadow:var(--elev-lg);opacity:0;pointer-events:none;transition:opacity .25s,transform .12s}
   .totop.show{opacity:.95;pointer-events:auto}
   .totop:active{transform:scale(.92)}
@@ -216,6 +222,7 @@
           <div class="stones" id="st"></div>
           <p class="note" id="nt"></p>
         </div>
+        <div class="read" id="worshipOut" style="margin-top:8px"></div>
         <div class="section-lab" style="margin-top:22px">🔢 เลขศาสตร์ — เลขในชีวิต</div>
         <div class="card" style="text-align:center"><div class="big" id="lpBig">—<small>เลขชีวิต (Life Path)</small></div></div>
         <div class="grid" style="margin-top:14px">
@@ -276,8 +283,8 @@
     <section class="panel" id="p-tarot">
       <p class="sub" style="margin-bottom:14px">ตั้งจิตถามสิ่งที่อยากรู้ในใจ แล้วเปิดไพ่</p>
       <div class="form">
-        <button class="go" id="goTarot3" type="button">🔮 เปิดไพ่ 3 ใบ (อดีต · ปัจจุบัน · อนาคต)</button>
-        <button class="go" id="goTarot1" type="button" style="background:var(--surface);color:var(--ink);border:1px solid var(--line)">🃏 ไพ่วันนี้ 1 ใบ</button>
+        <button class="go" id="goTarot3" type="button">🔮 สับไพ่ 3 ใบ — เลือกเอง (อดีต·ปัจจุบัน·อนาคต)</button>
+        <button class="go" id="goTarot1" type="button" style="background:var(--surface);color:var(--ink);border:1px solid var(--line)">🃏 ไพ่วันนี้ — เลือกเอง 1 ใบ</button>
       </div>
       <div class="result" id="resultTarot"><div id="tarotOut"></div></div>
     </section>
@@ -723,7 +730,7 @@ $("goDuang").onclick=function(){
   try{ calcBazi(); }catch(e){}
   try{ if(($("name").value||"").trim()) calcName(); }catch(e){}
   try{ if(($("anyNum").value||"").replace(/\D/g,"")) calcAny(); }catch(e){}
-  try{ $("synthOut").innerHTML=renderSynthesis(sign, window.__lp, bazi(Y,M,D,tv)); }catch(e){ $("synthOut").style.display="none"; }
+  try{ var __bz=bazi(Y,M,D,tv); $("synthOut").innerHTML=renderSynthesis(sign, window.__lp, __bz); $("worshipOut").innerHTML=renderWorship(idx, BAZI_DM[__bz.dS].elem); }catch(e){ $("synthOut").style.display="none"; }
   show("resultDuang"); $("resultDuang").scrollIntoView({behavior:"smooth",block:"nearest"});
 };
 
@@ -742,6 +749,18 @@ function renderSynthesis(sign, lp, bz){
   h+="<p style='margin-top:11px'><b>สมดุลธาตุ (ดวงจีน):</b> ธาตุเด่น = <b>"+maxE+"</b> · ธาตุที่มีน้อยสุด = <b>"+minE+"</b></p>";
   h+="<p class='hint' style='margin-top:6px'>💡 เสริมสมดุล: เติมธาตุ"+minE+" ด้วยสี"+(bo.si||"")+" หรือทิศ"+(bo.tis||"")+" ช่วยให้ดวงกลมขึ้น (หลัก用神เบื้องต้น) · ธาตุเด่น"+maxE+"คือพลังที่มีอยู่แล้ว ใช้ให้เป็นประโยชน์</p>";
   return h;
+}
+
+/* ---- เทพ/สิ่งศักดิ์สิทธิ์ & ของมงคล ---- */
+const WORSHIP_DAY={0:{pang:'ปางถวายเนตร',thep:'พระอาทิตย์ (สุริยเทพ), พระพิฆเนศ และพระศิวะ ตามความเชื่อช่วยเสริมบารมี อำนาจ และความสง่างาม',tip:'ตามคติความเชื่อ นิยมบูชาด้วยดอกไม้สีแดง-สีส้ม จุดเทียนแดง สวดบทพระอาทิตย์ในวันอาทิตย์ และทำบุญตักบาตรเพื่อเสริมความเป็นผู้นำ (เป็นความเชื่อ ไม่บังคับ)'},1:{pang:'ปางห้ามญาติ (ปางห้ามสมุทร)',thep:'พระจันทร์ (จันทรเทพ), พระแม่ลักษมี และพระแม่อุมา เชื่อกันว่าหนุนเสน่ห์ ความอ่อนโยน และความเมตตา',tip:'ตามความเชื่อ บูชาด้วยดอกมะลิหรือดอกไม้สีขาว-สีเหลืองนวล ของหวานสีขาว และน้ำสะอาด สวดมนต์ก่อนนอนเพื่อใจสงบ (เป็นความเชื่อส่วนบุคคล)'},2:{pang:'ปางไสยาสน์ (ปางปรินิพพาน)',thep:'พระอังคาร (มงคลเทพ), ท้าวเวสสุวรรณ และพระขันทกุมาร เชื่อว่าเสริมความกล้าหาญ พลัง และปกป้องคุ้มภัย',tip:'ตามคติโบราณ นิยมบูชาด้วยดอกไม้สีชมพู-สีแดง จุดธูปเทียน และสวดคาถาท้าวเวสสุวรรณเพื่อป้องกันสิ่งไม่ดี (เป็นความเชื่อ ไม่ได้บังคับ)'},3:{pang:'ปางอุ้มบาตร',thep:'พระพุธ (พุธเทพ), พระพิฆเนศ และพระแม่สรัสวดี เชื่อกันว่าหนุนสติปัญญา การเจรจา การค้า และการสื่อสาร',tip:'ตามความเชื่อ บูชาด้วยดอกไม้สีเขียว ของไหว้สีเขียว และสวดบทพระพิฆเนศก่อนเริ่มงานสำคัญหรือการเจรจา (ถือเป็นความเชื่อ)'},4:{pang:'ปางป่าเลไลยก์',thep:'พระราหู, ท้าวเวสสุวรรณ และพระเกตุ เชื่อว่าช่วยพลิกวิกฤตเป็นโอกาส ปัดเป่าเคราะห์ และเปิดทางมืดให้สว่าง',tip:'ตามคติความเชื่อ นิยมบูชาพระราหูด้วยของสีดำ 8 อย่าง จุดธูป 8 ดอกในวันพุธกลางคืน เพื่อขอให้ผ่านพ้นอุปสรรค (เป็นความเชื่อ ไม่บังคับ)'},5:{pang:'ปางสมาธิ',thep:'พระพฤหัสบดี (ครูเทพ), พระพรหม และพระพิฆเนศ เชื่อกันว่าหนุนสติปัญญา วิชาความรู้ ครูบาอาจารย์ และความเจริญก้าวหน้า',tip:'ตามความเชื่อ บูชาด้วยดอกไม้สีเหลือง-สีทอง ของหวานสีเหลือง และสวดมนต์ไหว้ครูเพื่อความรุ่งเรืองด้านการเรียนและหน้าที่การงาน (เป็นความเชื่อส่วนบุคคล)'},6:{pang:'ปางรำพึง',thep:'พระศุกร์ (ศุกรเทพ), พระแม่ลักษมี และพระพิฆเนศ เชื่อว่าเสริมเสน่ห์ ความรัก ความมั่งคั่ง และศิลปะความงาม',tip:'ตามคติความเชื่อ นิยมบูชาพระแม่ลักษมีด้วยดอกบัวหรือดอกไม้สีฟ้า-สีชมพู ของหอม และของหวาน เพื่อหนุนโชคลาภและความรัก (ถือเป็นความเชื่อ ไม่บังคับ)'},7:{pang:'ปางนาคปรก',thep:'พระเสาร์ (เสารเทพ), ท้าวเวสสุวรรณ และพระศิวะ (พระกาฬ) เชื่อกันว่าหนุนความมั่นคง อดทน ปัดเป่าเสนียดและคุ้มครองภัย',tip:'ตามความเชื่อ บูชาด้วยดอกไม้สีม่วง-สีดำ จุดธูปเทียน และสวดคาถาเพื่อสะเดาะเคราะห์เสริมความหนักแน่นมั่นคงในชีวิต (เป็นความเชื่อ ไม่ได้บังคับ)'}};
+const WORSHIP_ELEM={'ไม้':'ตามความเชื่อ ผู้ธาตุไม้เหมาะกับไม้มงคล หยกเขียว และเครื่องประดับหินสีเขียว เพราะหนุนการเติบโต ความคิดสร้างสรรค์ และความเมตตา นิยมพกหยกหรือไม้แกะสลักมงคลติดตัวเพื่อเสริมพลังชีวิตให้งอกงาม','ไฟ':'ตามคติความเชื่อ ผู้ธาตุไฟเสริมพลังด้วยทองคำ ทองแดง และเครื่องประดับหินสีแดง-สีส้ม ช่วยหนุนพลังใจ ความกล้า และเสน่ห์บารมี นิยมสวมทองหรือพกหินสีไฟเพื่อเพิ่มความเปล่งประกายและความมั่นใจ','ดิน':'ตามความเชื่อ ผู้ธาตุดินเหมาะกับเซรามิก หินสีเหลือง-สีน้ำตาล และเครื่องปั้นดินเผามงคล ช่วยเสริมความมั่นคง หนักแน่น และความน่าเชื่อถือ นิยมพกหินสีเหลืองหรือวางของเซรามิกในบ้านเพื่อหนุนรากฐานชีวิตให้แข็งแรง','ทอง':'ตามคติความเชื่อ ผู้ธาตุทอง (โลหะ) เหมาะกับเครื่องเงิน ทองคำขาว และโลหะสีขาวเงางาม ช่วยหนุนความเฉียบคม ระเบียบวินัย และอำนาจ นิยมสวมเครื่องเงินหรือทองคำขาวเพื่อเสริมความสง่าและการตัดสินใจที่หนักแน่น','น้ำ':'ตามความเชื่อ ผู้ธาตุน้ำเสริมพลังด้วยไข่มุก แก้วใส และเครื่องประดับหินสีดำ-สีน้ำเงิน ช่วยหนุนปัญญา การปรับตัว และการไหลลื่นของโชคลาภ นิยมพกไข่มุกหรือคริสตัลใสเพื่อเสริมความลื่นไหลและสติปัญญา'};
+function renderWorship(idx, elem){
+  var w=WORSHIP_DAY[idx]||{}, we=WORSHIP_ELEM[elem]||"";
+  return "<h3>🙏 เทพ/สิ่งศักดิ์สิทธิ์ &amp; ของมงคลของคุณ</h3>"
+    +"<p><b>ปางพระประจำวันเกิด:</b> "+(w.pang||"-")+"</p>"
+    +"<p style='margin-top:10px'><b>เทพ/สิ่งศักดิ์สิทธิ์ที่เสริมดวง:</b> "+(w.thep||"")+"</p>"
+    +"<p style='margin-top:10px'><b>วิธีบูชา:</b> "+(w.tip||"")+"</p>"
+    +(we?"<p style='margin-top:10px'><b>ของมงคล/โลหะ (ตามธาตุ"+elem+" ในปาจื้อ):</b> "+we+"</p>":"");
 }
 
 /* ---- เลขศาสตร์ ---- */
@@ -819,8 +838,31 @@ function tcardHtml(label,i,delay){ var c=TAROT[i];
     +"<div class='ic'>"+TAROT_ICON[i]+"</div></div>"
     +"<div class='tname'>"+c.n+"</div>"
     +"<div class='read' style='margin-top:6px'><div style='color:var(--muted);font-size:11px;letter-spacing:.12em'>"+label+"</div><p>"+c.up+"</p><p style='margin-top:6px'><b>คำแนะนำ:</b> "+c.adv+"</p></div></div>"; }
-$("goTarot3").onclick=function(){ var lb=["อดีต","ปัจจุบัน","อนาคต"], used={}, html="", n=0; while(n<3){ var i=tarotIdx(); if(used[i])continue; used[i]=1; html+=tcardHtml(lb[n],i,n*0.15); n++; } $("tarotOut").innerHTML=html; show("resultTarot"); };
-$("goTarot1").onclick=function(){ $("tarotOut").innerHTML=tcardHtml("ไพ่วันนี้",tarotIdx(),0); show("resultTarot"); };
+function tarotSpread(count, labels){
+  var deck=[]; for(var i=0;i<TAROT.length;i++) deck.push(i);
+  for(var i=deck.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)), t=deck[i]; deck[i]=deck[j]; deck[j]=t; }
+  var spread=deck.slice(0, Math.min(15, TAROT.length)), picked=[];
+  var html='<p class="hint" style="margin:2px 0 12px">ตั้งจิตถามสิ่งที่อยากรู้ในใจ แล้วแตะเลือกไพ่ '+count+' ใบ (สับแล้ว คว่ำหน้า)</p><div class="tspread">';
+  for(var k=0;k<spread.length;k++){ html+='<button type="button" class="tback" data-i="'+spread[k]+'">✦</button>'; }
+  html+='</div><div id="tpicked"></div>';
+  $("tarotOut").innerHTML=html; show("resultTarot");
+  var backs=$("tarotOut").querySelectorAll(".tback");
+  backs.forEach(function(b){
+    b.onclick=function(){
+      if(b.classList.contains("sel")||picked.length>=count) return;
+      b.classList.add("sel"); b.textContent="✓"; picked.push(parseInt(b.dataset.i,10));
+      if(picked.length>=count){
+        var out='<div class="section-lab">ไพ่ที่คุณเลือก ('+count+' ใบ)</div>';
+        for(var n=0;n<count;n++){ out+=tcardHtml(labels[n], picked[n], n*0.15); }
+        $("tpicked").innerHTML=out;
+        backs.forEach(function(x){ x.disabled=true; if(!x.classList.contains("sel")) x.style.opacity=.3; });
+        $("tpicked").scrollIntoView({behavior:"smooth",block:"nearest"});
+      }
+    };
+  });
+}
+$("goTarot3").onclick=function(){ tarotSpread(3,["อดีต","ปัจจุบัน","อนาคต"]); };
+$("goTarot1").onclick=function(){ tarotSpread(1,["ไพ่วันนี้"]); };
 // เสียงเขย่า (สังเคราะห์ด้วย Web Audio — ไม่โหลดไฟล์เสียง) เสียงไม้กระทบในกระบอก
 function playShake(){ try{ var C=window.AudioContext||window.webkitAudioContext; if(!C)return; var ctx=new C(); var n=11,dur=0.9; for(var k=0;k<n;k++){ var t=ctx.currentTime+k*(dur/n)+Math.random()*0.015; var len=0.05, buf=ctx.createBuffer(1,Math.floor(ctx.sampleRate*len),ctx.sampleRate), d=buf.getChannelData(0); for(var j=0;j<d.length;j++){ d[j]=(Math.random()*2-1)*Math.pow(1-j/d.length,2); } var src=ctx.createBufferSource(); src.buffer=buf; var bp=ctx.createBiquadFilter(); bp.type="bandpass"; bp.frequency.value=1700+Math.random()*1000; bp.Q.value=4; var g=ctx.createGain(); g.gain.value=0.16; src.connect(bp); bp.connect(g); g.connect(ctx.destination); src.start(t); } setTimeout(function(){ try{ctx.close();}catch(e){} },(dur+0.4)*1000); }catch(e){} }
 var SIAM_CAN="<svg class='shaking' width='84' height='98' viewBox='0 0 84 98' fill='none' aria-hidden='true'><g stroke='#caa45a' stroke-width='3' stroke-linecap='round'><line x1='30' y1='42' x2='26' y2='8'/><line x1='40' y1='40' x2='40' y2='4'/><line x1='50' y1='42' x2='55' y2='9'/><line x1='35' y1='41' x2='32' y2='13'/><line x1='46' y1='41' x2='49' y2='11'/></g><path d='M22 42 L62 42 L57 94 L27 94 Z' fill='#8a5a2b' stroke='#5a3a1b' stroke-width='2'/><rect x='20' y='38' width='44' height='9' rx='2' fill='#a06a33' stroke='#5a3a1b' stroke-width='2'/></svg>";
