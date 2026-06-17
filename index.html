@@ -187,6 +187,7 @@
           <div class="tile"><div class="k">ธาตุประจำตัว</div><div class="v" id="elem"></div></div>
           <div class="tile"><div class="k">กำลังวัน</div><div class="v" id="kam"></div></div>
         </div>
+        <div class="read" id="synthOut" style="border-left:3px solid var(--accent);transition:border-color .5s"></div>
         <div class="read" id="readDuang"></div>
         <div class="section-lab">ดวงราศีแต่ละช่วงวัย · เลือกช่วง</div>
         <div class="pchips" id="rasiChips"></div>
@@ -681,7 +682,7 @@ $("goDuang").onclick=function(){
   $("kam").innerHTML = day.kam+" <small>กำลัง</small>";
   var rd=RASI_DEEP[sign.name]||{read:RASI_READ[sign.name],work:"",money:"",love:""};
   $("readDuang").innerHTML = "<h3>นิสัยตามดวง · ราศี"+sign.name+"</h3>"
-    + "<p style='color:var(--muted);font-size:12.5px'>ธาตุ"+sign.elem+" · ดาวเจ้าเรือน "+RASI_PLANET[sign.name]+"</p>"
+    + "<p style='color:var(--muted);font-size:12.5px'>ธาตุ"+sign.elem+" · ดาวเจ้าเรือน "+RASI_PLANET[sign.name]+" · คิดจากตำแหน่งดวงอาทิตย์แบบลาหิรี (sidereal) ณ วันเกิด</p>"
     + "<p>"+rd.read+"</p>"
     + (rd.work?"<p style='margin-top:8px'><b>💼 การงาน:</b> "+rd.work+"</p>":"")
     + (rd.money?"<p><b>💰 การเงิน:</b> "+rd.money+"</p>":"")
@@ -722,18 +723,37 @@ $("goDuang").onclick=function(){
   try{ calcBazi(); }catch(e){}
   try{ if(($("name").value||"").trim()) calcName(); }catch(e){}
   try{ if(($("anyNum").value||"").replace(/\D/g,"")) calcAny(); }catch(e){}
+  try{ $("synthOut").innerHTML=renderSynthesis(sign, window.__lp, bazi(Y,M,D,tv)); }catch(e){ $("synthOut").style.display="none"; }
   show("resultDuang"); $("resultDuang").scrollIntoView({behavior:"smooth",block:"nearest"});
 };
+
+/* ---- วิเคราะห์รวมทุกศาสตร์ ---- */
+var ELEM_TRAIT_TH={"ไฟ":"กล้าหาญ มีพลัง รักการเป็นผู้นำ","ดิน":"มั่นคง อดทน หนักแน่นน่าเชื่อถือ","ลม":"ฉลาด ช่างคิด สื่อสารเก่ง ปรับตัวไว","น้ำ":"อ่อนไหว ลึกซึ้ง เข้าใจความรู้สึกคน"};
+var ELEM_TRAIT_CN={"ไม้":"เติบโต ใจดี มีวิสัยทัศน์","ไฟ":"กระตือรือร้น อบอุ่น มีเสน่ห์","ดิน":"มั่นคง ซื่อสัตย์ เป็นที่พึ่ง","ทอง":"เด็ดขาด ยุติธรรม มีวินัย","น้ำ":"ฉลาด ยืดหยุ่น มองการณ์ไกล"};
+var ELEM_BOOST={"ไม้":{si:"เขียว",tis:"ตะวันออก"},"ไฟ":{si:"แดง/ส้ม/ชมพู",tis:"ใต้"},"ดิน":{si:"เหลือง/น้ำตาล",tis:"กลาง/อีสาน"},"ทอง":{si:"ขาว/ทอง/เทา",tis:"ตะวันตก"},"น้ำ":{si:"ดำ/น้ำเงิน",tis:"เหนือ"}};
+function renderSynthesis(sign, lp, bz){
+  var dm=BAZI_DM[bz.dS], info=LIFEPATH[lp];
+  var els=["ไม้","ไฟ","ดิน","ทอง","น้ำ"], maxE=els[0], minE=els[0];
+  els.forEach(function(e){ if((bz.cnt[e]||0)>(bz.cnt[maxE]||0))maxE=e; if((bz.cnt[e]||0)<(bz.cnt[minE]||0))minE=e; });
+  var bo=ELEM_BOOST[minE]||{};
+  var h="<h3>🔮 ภาพรวม &amp; วิเคราะห์รวม</h3>";
+  h+="<p>คุณคือ <b>ราศี"+sign.name+"</b> (ธาตุ"+sign.elem+") · <b>เลขชีวิต "+lp+"</b> ("+info.t+") · ปาจื้อวันเกิด <b>"+dm.name+"</b> ("+dm.img+" ธาตุ"+dm.elem+")</p>";
+  h+="<p style='margin-top:11px'>โดยรวมตัวตนของคุณผสานระหว่าง <b>"+(ELEM_TRAIT_TH[sign.elem]||"")+"</b> (จากราศีฝั่งไทย) กับพลัง <b>"+(ELEM_TRAIT_CN[dm.elem]||"")+"</b> (จากวันเกิดฝั่งจีน) บนแกนชีวิตเลข "+lp+" ที่เด่นด้าน <b>"+info.t+"</b> — นี่คือจุดแข็งหลักที่ควรใช้ให้เต็มที่</p>";
+  h+="<p style='margin-top:11px'><b>สมดุลธาตุ (ดวงจีน):</b> ธาตุเด่น = <b>"+maxE+"</b> · ธาตุที่มีน้อยสุด = <b>"+minE+"</b></p>";
+  h+="<p class='hint' style='margin-top:6px'>💡 เสริมสมดุล: เติมธาตุ"+minE+" ด้วยสี"+(bo.si||"")+" หรือทิศ"+(bo.tis||"")+" ช่วยให้ดวงกลมขึ้น (หลัก用神เบื้องต้น) · ธาตุเด่น"+maxE+"คือพลังที่มีอยู่แล้ว ใช้ให้เป็นประโยชน์</p>";
+  return h;
+}
 
 /* ---- เลขศาสตร์ ---- */
 function calcNum(){
   const v=$("d").value; if(!v){ return; }
   const [Y,M,D]=v.split("-").map(Number);
   const lp=lifePath(Y,M,D), dn=reduceNum(D,false), info=LIFEPATH[lp];
-  $("lpBig").innerHTML = lp+"<small>เลขชีวิต · ทอนจากวันเกิด</small>";
-  $("dayNum").innerHTML = dn+" <small>"+(NUM_MEAN[dn]?NUM_MEAN[dn].split(" — ")[0]:"")+"</small>";
+  var _ds=digitSum(""+D+M+Y);
+  $("lpBig").innerHTML = lp+"<small>เลขชีวิต · "+D+"+"+M+"+"+Y+" รวมทุกหลัก = "+_ds+" → ทอน = "+lp+"</small>";
+  $("dayNum").innerHTML = dn+" <small>"+(NUM_MEAN[dn]?NUM_MEAN[dn].split(" — ")[0]:"")+" · จากวันที่ "+D+"</small>";
   const lucky=reduceNum(lp+dn,false);
-  $("luckyNum").textContent = lucky+", "+lp;
+  $("luckyNum").innerHTML = lucky+" <small>(เลขชีวิต "+lp+" + วันเกิด "+dn+")</small>";
   var _now=new Date(), _cy=_now.getFullYear(), _cm=_now.getMonth()+1;
   var py=reduceNum(digitSum(""+D+M+_cy),false), pm=reduceNum(py+_cm,false);
   $("pyearBox").innerHTML="<div class='section-lab'>📅 ดวงช่วงนี้ — ปี "+(_cy+543)+" / เดือนนี้ (ตามวันปัจจุบัน)</div>"
@@ -742,7 +762,7 @@ function calcNum(){
 function calcAny(){
   const raw=$("anyNum").value.replace(/\D/g,""); if(!raw){ return; }
   const sum=digitSum(raw), red=reduceNum(sum,false);
-  $("anyBig").innerHTML = red+'<small>ผลรวม '+sum+" → "+red+" ("+(NUM_MEAN[red]?NUM_MEAN[red].split(" — ")[0]:"")+")</small>";
+  $("anyBig").innerHTML = red+'<small>รวมเลขทุกตัว = '+sum+" → ทอนเหลือหลักเดียว = "+red+" ("+(NUM_MEAN[red]?NUM_MEAN[red].split(" — ")[0]:"")+")</small>";
   var seen={}, goods=[], bads=[];
   for(var i=0;i<raw.length-1;i++){ var p=raw.substr(i,2); if(seen[p])continue; seen[p]=1;
     if(PAIR_GOOD[p]) goods.push(p+" = "+PAIR_GOOD[p]); else if(PAIR_BAD[p]) bads.push(p+" = "+PAIR_BAD[p]); }
@@ -816,15 +836,15 @@ $("goSiam").onclick=function(){
 
 /* ---- เลขศาสตร์ชื่อ ---- */
 function calcName(){
-  var raw=$("name").value||"", total=0, cnt=0;
-  for(var i=0;i<raw.length;i++){ var val=LETTER_VAL[raw[i]]; if(typeof val==="number"){ total+=val; if(val>0)cnt++; } }
+  var raw=$("name").value||"", total=0, cnt=0, brk=[];
+  for(var i=0;i<raw.length;i++){ var val=LETTER_VAL[raw[i]]; if(typeof val==="number"){ total+=val; if(val>0){cnt++; brk.push(raw[i]+"="+val);} } }
   if(!cnt){ $("nameBig").innerHTML="—<small>ใส่ชื่อภาษาไทย</small>"; $("nameOut").innerHTML=""; return; }
   $("nameBig").innerHTML=total+"<small>ผลรวมเลขศาสตร์ของชื่อ</small>";
   var info=SUMMEAN[total];
   if(info){ var col=info.lv==="ควรเลี่ยง"?"var(--bad)":(info.lv==="ดีมาก"||info.lv==="ดี")?"var(--good)":"var(--accent)";
     $("nameOut").innerHTML="<h3>ผลรวม "+total+" · <span style='color:"+col+"'>"+info.lv+"</span></h3><p>"+info.d+"</p>"; }
   else { var r=reduceNum(total,false), b=SUMMEAN[r]; $("nameOut").innerHTML="<h3>ผลรวม "+total+"</h3><p>ผลรวมเกินตาราง (1–100) — ดูพลังเลขฐาน "+r+": "+(b?b.d:"")+"</p>"; }
-  $("nameOut").innerHTML+="<p style='color:var(--muted);font-size:12px;margin-top:8px'>ระบบดาวพระเคราะห์ 9 ดวง · เลขศาสตร์มีหลายสำนักค่าต่างกัน · ดูเพื่อความสนุก</p>";
+  $("nameOut").innerHTML+="<p class='hint' style='margin-top:8px'>วิธีคิด: "+brk.join(" ")+" = <b>"+total+"</b></p><p style='color:var(--muted);font-size:12px;margin-top:4px'>ค่าตัวอักษรตามระบบดาวพระเคราะห์ 9  ดวง · เลขศาสตร์มีหลายสำนัก</p>";
 }
 
 /* ---- บันทึก & ดูดวงของคนอื่น (Supabase) ---- */
